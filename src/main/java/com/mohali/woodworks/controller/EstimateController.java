@@ -1,0 +1,33 @@
+package com.mohali.woodworks.controller;
+
+import com.mohali.woodworks.dto.AddItemRequest;
+import com.mohali.woodworks.model.Estimate;
+import com.mohali.woodworks.model.EstimateItem;
+import com.mohali.woodworks.service.EstimateService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api")
+public class EstimateController {
+    private final EstimateService estimateService;
+
+    @PostMapping("/customers/{customerId}/estimates")
+    public Estimate createEstimate(@PathVariable Long customerId){
+        return estimateService.createEstimate(customerId);
+    }
+
+    @PostMapping("/estimates/{estimateId}/items")
+    public EstimateItem addItem(@PathVariable Long estimateId, @RequestBody AddItemRequest request) {
+        return estimateService.addItem(
+                estimateId,
+                request.getFurnitureId(),
+                request.getWoodId(),
+                request.getLength(),
+                request.getWidth(),
+                request.getHeight(),
+                request.getColor(),
+                request.getQuantity());
+    }
+}
