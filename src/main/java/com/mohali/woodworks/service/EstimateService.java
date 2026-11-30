@@ -19,6 +19,7 @@ public class EstimateService {
     private final FurnitureRepository furnitureRepository;
     private final WoodRepository woodRepository;
     private final PriceTierService priceTierService;
+    private final ExtraChargeRepository extraChargeRepository;
 
     public Estimate createEstimate(Long customerId){
         Customer customer = customerRepository.findById(customerId).orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
@@ -37,7 +38,7 @@ public class EstimateService {
         Estimate estimate = estimateRepository.findById(estimateId).orElseThrow(() -> new ResourceNotFoundException("Estimate not found"));
         Furniture furniture = furnitureRepository.findById(furnitureId).orElseThrow(() -> new ResourceNotFoundException("Furniture not found"));
         Wood wood = woodId == null? null : woodRepository.findById(woodId).orElseThrow(() -> new ResourceNotFoundException("Wood not found"));
-        Double linePrice = priceTierService.calculateLinePrice(furniture, wood, length,width, quantity);
+        Double linePrice = priceTierService.calculateLinePrice(furniture, wood, length,width, quantity, style);
         if(linePrice == null)
             throw new CustomOrderException("Size too large!!! Custom Order Needed");
         EstimateItem estimateItem = new EstimateItem();
@@ -58,5 +59,19 @@ public class EstimateService {
 
     public List<EstimateItem> getItems(Long estimateId){
         return estimateItemRepository.findByEstimateId(estimateId);
+    }
+
+    public ExtraCharge addExtraCharge(Long estimateId, ExtraCharge charge) {
+        Estimate estimate = getEstimate(estimateId);
+        charge.setEstimate(estimate);
+        estimate.setTotal(estimate.getTotal() + charge.getAmount());
+        estimateRepository.save(estimate);
+        return extraChargeRepository.save(charge);
+    }
+
+    public Estimate setDiscount(Long estimateId, Double discount) {
+        Estimate estimate = getEstimate(estimateId);
+        estimate.setDiscount(discount);
+        return estimateRepository.save(estimate);
     }
 }

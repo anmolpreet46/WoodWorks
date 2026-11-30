@@ -24,6 +24,7 @@ public class FurnitureService {
         existing.setCategory(furniture.getCategory());
         existing.setPricingType(furniture.getPricingType());
         existing.setBaseRate(furniture.getBaseRate());
+        existing.setBothSidesRate(furniture.getBothSidesRate());
         return furnitureRepository.save(existing);
     }
     public void deleteFurniture(Long id){

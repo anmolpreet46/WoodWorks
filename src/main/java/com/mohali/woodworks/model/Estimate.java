@@ -1,6 +1,7 @@
 package com.mohali.woodworks.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,4 +20,6 @@ public class Estimate {
     private Customer customer;
     private LocalDateTime createdAt;
     private Double total;
+    @PositiveOrZero
+    private Double discount = 0.0;
 }

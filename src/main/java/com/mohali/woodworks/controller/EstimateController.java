@@ -3,6 +3,7 @@ package com.mohali.woodworks.controller;
 import com.mohali.woodworks.dto.AddItemRequest;
 import com.mohali.woodworks.model.Estimate;
 import com.mohali.woodworks.model.EstimateItem;
+import com.mohali.woodworks.model.ExtraCharge;
 import com.mohali.woodworks.service.EstimateService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +44,15 @@ public class EstimateController {
     @GetMapping("/estimates/{estimateId}/items")
     public List<EstimateItem> getItems(@PathVariable Long estimateId){
         return estimateService.getItems(estimateId);
+    }
+
+    @PostMapping("/estimates/{estimateId}/charges")
+    public ExtraCharge addExtraCharge(@PathVariable Long estimateId, @Valid @RequestBody ExtraCharge charge) {
+        return estimateService.addExtraCharge(estimateId, charge);
+    }
+
+    @PutMapping("/estimates/{estimateId}/discount")
+    public Estimate setDiscount(@PathVariable Long estimateId, @RequestParam Double discount) {
+        return estimateService.setDiscount(estimateId, discount);
     }
 }

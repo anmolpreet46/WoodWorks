@@ -25,4 +25,6 @@ public class Furniture {
     @PositiveOrZero
     @NotNull
     private Double baseRate;
+    @PositiveOrZero
+    private Double bothSidesRate;
 }
