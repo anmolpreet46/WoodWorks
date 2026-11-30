@@ -21,7 +21,7 @@ public class PriceTierService {
             return furniture.getBaseRate() * length * width * quantity;
         }
         Long woodId = wood == null ? null : wood.getId();
-        List<PriceTier> tiers = priceTierRepository.findByFurnitureIdAndWoodId(furniture.getId(), woodId);
+        List<PriceTier> tiers = priceTierRepository.findByFurnitureIdAndWoodIdOrderByMaxLengthAscMaxWidthAsc(furniture.getId(), woodId);
         for (PriceTier tier : tiers) {
             if (length <= tier.getMaxLength() && width <= tier.getMaxWidth()) {
                 return tier.getPrice() * quantity;

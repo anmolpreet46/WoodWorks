@@ -1,5 +1,6 @@
 package com.mohali.woodworks.service;
 
+import com.mohali.woodworks.dto.EstimateResponse;
 import com.mohali.woodworks.exception.CustomOrderException;
 import com.mohali.woodworks.exception.ResourceNotFoundException;
 import com.mohali.woodworks.model.*;
@@ -8,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -73,5 +75,45 @@ public class EstimateService {
         Estimate estimate = getEstimate(estimateId);
         estimate.setDiscount(discount);
         return estimateRepository.save(estimate);
+    }
+
+    public EstimateResponse getEstimateSummary(Long estimateId) {
+        Estimate estimate = getEstimate(estimateId);
+        List<EstimateItem> items = estimateItemRepository.findByEstimateId(estimateId);
+        List<ExtraCharge> charges = extraChargeRepository.findByEstimateId(estimateId);
+
+        EstimateResponse response = new EstimateResponse();
+        response.setEstimateId(estimate.getId());
+        response.setCustomerName(estimate.getCustomer().getName());
+
+        List<EstimateResponse.ItemRow> itemRows = new ArrayList<>();
+        for (EstimateItem item : items) {
+            EstimateResponse.ItemRow row = new EstimateResponse.ItemRow();
+            row.setFurniture(item.getFurniture().getName());
+            row.setWood(item.getWood() == null ? null : item.getWood().getName());
+            row.setStyle(item.getStyle());
+            row.setColor(item.getColor());
+            row.setLength(item.getLength());
+            row.setWidth(item.getWidth());
+            row.setQuantity(item.getQuantity());
+            row.setLinePrice(item.getLinePrice());
+            itemRows.add(row);
+        }
+
+        List<EstimateResponse.ChargeRow> chargeRows = new ArrayList<>();
+        for (ExtraCharge charge : charges) {
+            EstimateResponse.ChargeRow row = new EstimateResponse.ChargeRow();
+            row.setDescription(charge.getDescription());
+            row.setAmount(charge.getAmount());
+            chargeRows.add(row);
+        }
+
+        double discount = estimate.getDiscount() == null ? 0.0 : estimate.getDiscount();
+        response.setItems(itemRows);
+        response.setCharges(chargeRows);
+        response.setTotal(estimate.getTotal());
+        response.setDiscount(discount);
+        response.setFinalPrice(estimate.getTotal() - discount);
+        return response;
     }
 }

@@ -1,6 +1,7 @@
 package com.mohali.woodworks.controller;
 
 import com.mohali.woodworks.dto.AddItemRequest;
+import com.mohali.woodworks.dto.EstimateResponse;
 import com.mohali.woodworks.model.Estimate;
 import com.mohali.woodworks.model.EstimateItem;
 import com.mohali.woodworks.model.ExtraCharge;
@@ -54,5 +55,10 @@ public class EstimateController {
     @PutMapping("/estimates/{estimateId}/discount")
     public Estimate setDiscount(@PathVariable Long estimateId, @RequestParam Double discount) {
         return estimateService.setDiscount(estimateId, discount);
+    }
+
+    @GetMapping("/estimates/{estimateId}/summary")
+    public EstimateResponse getEstimateSummary(@PathVariable Long estimateId){
+        return estimateService.getEstimateSummary(estimateId);
     }
 }
