@@ -2,6 +2,7 @@ package com.mohali.woodworks.controller;
 
 import com.mohali.woodworks.model.Wood;
 import com.mohali.woodworks.service.WoodService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,7 +14,7 @@ import java.util.List;
 public class WoodController {
     private final WoodService woodService;
     @PostMapping
-    public Wood addWood(@RequestBody Wood wood){
+    public Wood addWood(@Valid @RequestBody Wood wood){
         return woodService.addWood(wood);
     }
     @GetMapping
@@ -21,7 +22,7 @@ public class WoodController {
         return woodService.getAllWoods();
     }
     @PutMapping("/{id}")
-    public Wood updateWood(@PathVariable Long id, @RequestBody Wood wood) {
+    public Wood updateWood(@PathVariable Long id, @Valid @RequestBody Wood wood) {
         return woodService.updateWood(id, wood);
     }
     @DeleteMapping("/{id}")

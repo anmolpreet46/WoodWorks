@@ -4,6 +4,7 @@ import com.mohali.woodworks.dto.AddItemRequest;
 import com.mohali.woodworks.model.Estimate;
 import com.mohali.woodworks.model.EstimateItem;
 import com.mohali.woodworks.service.EstimateService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +22,7 @@ public class EstimateController {
     }
 
     @PostMapping("/estimates/{estimateId}/items")
-    public EstimateItem addItem(@PathVariable Long estimateId, @RequestBody AddItemRequest request) {
+    public EstimateItem addItem(@PathVariable Long estimateId, @Valid @RequestBody AddItemRequest request) {
         return estimateService.addItem(
                 estimateId,
                 request.getFurnitureId(),

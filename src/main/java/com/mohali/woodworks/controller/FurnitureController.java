@@ -2,6 +2,7 @@ package com.mohali.woodworks.controller;
 
 import com.mohali.woodworks.model.Furniture;
 import com.mohali.woodworks.service.FurnitureService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,7 +14,7 @@ import java.util.List;
 public class FurnitureController {
     private final FurnitureService furnitureService;
     @PostMapping
-    public Furniture addFurniture(@RequestBody Furniture furniture){
+    public Furniture addFurniture(@Valid @RequestBody Furniture furniture){
         return furnitureService.addFurniture(furniture);
     }
     @GetMapping
@@ -21,7 +22,7 @@ public class FurnitureController {
         return furnitureService.getAllFurniture();
     }
     @PutMapping("/{id}")
-    public Furniture updateFurniture(@PathVariable Long id, @RequestBody Furniture furniture){
+    public Furniture updateFurniture(@PathVariable Long id, @Valid @RequestBody Furniture furniture){
         return furnitureService.updateFurniture(id, furniture);
     }
     @DeleteMapping("/{id}")
