@@ -41,7 +41,8 @@
             return;
         }
         const customer = await res.json();
-        document.getElementById("message").innerText = "Customer id: " + customer.id;
+        localStorage.setItem("customerId", customer.id);
+        window.location.href = "estimates.html";
     }
 </script>
 </body>

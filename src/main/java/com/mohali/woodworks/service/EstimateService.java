@@ -1,5 +1,6 @@
 package com.mohali.woodworks.service;
 
+import com.mohali.woodworks.dto.EstimateListRow;
 import com.mohali.woodworks.dto.EstimateResponse;
 import com.mohali.woodworks.exception.CustomOrderException;
 import com.mohali.woodworks.exception.ResourceNotFoundException;
@@ -115,5 +116,21 @@ public class EstimateService {
         response.setDiscount(discount);
         response.setFinalPrice(estimate.getTotal() - discount);
         return response;
+    }
+
+    public List<EstimateListRow> getCustomerEstimate(Long customerId){
+        List<Estimate> list= estimateRepository.findByCustomerId(customerId);
+        List<EstimateListRow> rowList = new ArrayList<>();
+        for(Estimate estimate: list){
+            EstimateListRow estimateListRow = new EstimateListRow();
+            estimateListRow.setCreatedAt(estimate.getCreatedAt());
+            Double discount = estimate.getDiscount() == null? 0.0 : estimate.getDiscount();
+            estimateListRow.setDiscount(discount);
+            estimateListRow.setFinalPrice(estimate.getTotal() - discount);
+            estimateListRow.setTotal(estimate.getTotal());
+            estimateListRow.setId(estimate.getId());
+            rowList.add(estimateListRow);
+        }
+        return rowList;
     }
 }

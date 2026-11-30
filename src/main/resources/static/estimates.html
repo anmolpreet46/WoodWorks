@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Estimates</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f5efe6; margin: 0; padding: 16px; }
+        #newBtn { width: 100%; padding: 28px; font-size: 22px; background: #8b5a2b; color: white; border: none; border-radius: 12px; }
+        #grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+        .box { background: white; padding: 12px; border-radius: 12px; }
+        .box h2 { margin: 0 0 8px 0; font-size: 18px; }
+        .box p { margin: 4px 0; font-size: 14px; }
+    </style>
+</head>
+<body>
+<button id="newBtn">Add new estimate</button>
+<div id="grid"></div>
+
+<script>
+    async function loadEstimates() {
+        const customerId = localStorage.getItem("customerId");
+        const res = await fetch("/api/customers/" + customerId + "/estimates");
+        const estimates = await res.json();
+        const grid = document.getElementById("grid");
+        let number = 1;
+        for (const e of estimates) {
+            const box = document.createElement("div");
+            box.className = "box";
+            box.innerHTML = "<h2>Rs " + e.finalPrice + "</h2>" +
+                "<p>Estimate " + number + "</p>" +
+                "<p>" + e.createdAt.substring(0, 10) + "</p>";
+            grid.appendChild(box);
+            number++;
+        }
+    }
+    loadEstimates();
+    document.getElementById("newBtn").onclick = function () {
+        localStorage.removeItem("estimateId");
+        window.location.href = "furniture.html";
+    };
+</script>
+</body>
+</html>
