@@ -7,6 +7,8 @@ import com.mohali.woodworks.service.EstimateService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api")
@@ -28,6 +30,17 @@ public class EstimateController {
                 request.getWidth(),
                 request.getHeight(),
                 request.getColor(),
-                request.getQuantity());
+                request.getQuantity(),
+                request.getStyle());
+    }
+
+    @GetMapping("/estimates/{estimateId}")
+    public Estimate getEstimate(@PathVariable Long estimateId){
+        return estimateService.getEstimate(estimateId);
+    }
+
+    @GetMapping("/estimates/{estimateId}/items")
+    public List<EstimateItem> getItems(@PathVariable Long estimateId){
+        return estimateService.getItems(estimateId);
     }
 }

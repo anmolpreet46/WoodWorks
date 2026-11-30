@@ -1,5 +1,6 @@
 package com.mohali.woodworks.service;
 
+import com.mohali.woodworks.exception.ResourceNotFoundException;
 import com.mohali.woodworks.model.Wood;
 import com.mohali.woodworks.repository.WoodRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,15 @@ public class WoodService {
         return woodRepository.findAll();
     }
     public Wood updateWood(Long id, Wood wood){
-        Wood existing = woodRepository.findById(id).orElseThrow();
+        Wood existing = woodRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Wood not found"));
         existing.setName(wood.getName());
         existing.setPrice(wood.getPrice());
         return woodRepository.save(existing);
     }
-    public void deleteWood(Long id){
+    public void deleteWood(Long id) {
+        if (!woodRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Wood not found");
+        }
         woodRepository.deleteById(id);
     }
 }

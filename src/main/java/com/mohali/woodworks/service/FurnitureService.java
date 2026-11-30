@@ -1,5 +1,6 @@
 package com.mohali.woodworks.service;
 
+import com.mohali.woodworks.exception.ResourceNotFoundException;
 import com.mohali.woodworks.model.Furniture;
 import com.mohali.woodworks.repository.FurnitureRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,7 @@ public class FurnitureService {
         return furnitureRepository.findAll();
     }
     public Furniture updateFurniture(Long id, Furniture furniture){
-        Furniture existing = furnitureRepository.findById(id).orElseThrow();
+        Furniture existing = furnitureRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Furniture not found"));
         existing.setName(furniture.getName());
         existing.setCategory(furniture.getCategory());
         existing.setPricingType(furniture.getPricingType());
@@ -26,6 +27,9 @@ public class FurnitureService {
         return furnitureRepository.save(existing);
     }
     public void deleteFurniture(Long id){
+        if(!furnitureRepository.existsById(id)){
+            throw new ResourceNotFoundException("Furniture not found");
+        }
         furnitureRepository.deleteById(id);
     }
 }

@@ -10,4 +10,5 @@ public class AddItemRequest {
     private Double height;
     private String color;
     private Integer quantity;
+    private String style;
 }

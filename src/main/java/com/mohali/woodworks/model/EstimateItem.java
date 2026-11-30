@@ -25,4 +25,5 @@ public class EstimateItem {
     private Double height;
     private Integer quantity;
     private Double linePrice;
+    private String style;
 }
