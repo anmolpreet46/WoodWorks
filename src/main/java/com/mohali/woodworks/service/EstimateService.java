@@ -1,17 +1,22 @@
 package com.mohali.woodworks.service;
 
+import com.mohali.woodworks.dto.CartItemRequest;
 import com.mohali.woodworks.dto.EstimateListRow;
 import com.mohali.woodworks.dto.EstimateResponse;
+import com.mohali.woodworks.dto.SaveEstimateRequest;
 import com.mohali.woodworks.exception.CustomOrderException;
 import com.mohali.woodworks.exception.ResourceNotFoundException;
 import com.mohali.woodworks.model.*;
 import com.mohali.woodworks.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -132,5 +137,47 @@ public class EstimateService {
             rowList.add(estimateListRow);
         }
         return rowList;
+    }
+
+    public Double previewPrice(CartItemRequest req) {
+        Furniture furniture = furnitureRepository.findById(req.getFurnitureId())
+                .orElseThrow(() -> new ResourceNotFoundException("Furniture not found"));
+        Wood wood = null;
+        if (req.getWoodId() != null) {
+            wood = woodRepository.findById(req.getWoodId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Wood not found"));
+        }
+        Double price = priceTierService.calculateLinePrice(
+                furniture, wood, req.getLength(), req.getWidth(), req.getQuantity(), req.getStyle());
+        if (price == null) {
+            throw new CustomOrderException("Size too large!!! Custom Order Needed");
+        }
+        return price;
+    }
+
+    @Transactional
+    public Estimate saveEstimate(SaveEstimateRequest req) {
+        Estimate estimate = createEstimate(req.getCustomerId());
+        for (CartItemRequest line : mergeLines(req.getItems())) {
+            addItem(estimate.getId(), line.getFurnitureId(), line.getWoodId(),
+                    line.getLength(), line.getWidth(), line.getHeight(), "",
+                    line.getQuantity(), line.getStyle());
+        }
+        return getEstimate(estimate.getId());
+    }
+
+    private List<CartItemRequest> mergeLines(List<CartItemRequest> lines) {
+        Map<String, CartItemRequest> merged = new LinkedHashMap<>();
+        for (CartItemRequest line : lines) {
+            String key = line.getFurnitureId() + "|" + line.getWoodId() + "|" + line.getLength()
+                    + "|" + line.getWidth() + "|" + line.getHeight() + "|" + line.getStyle();
+            CartItemRequest existing = merged.get(key);
+            if (existing == null) {
+                merged.put(key, line);
+            } else {
+                existing.setQuantity(existing.getQuantity() + line.getQuantity());
+            }
+        }
+        return new ArrayList<>(merged.values());
     }
 }

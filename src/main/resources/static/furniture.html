@@ -3,67 +3,60 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Choose Furniture</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #f5efe6; margin: 0; padding: 16px 16px 90px 16px; }
-        h1 { font-size: 22px; }
-        #options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .option { background: white; padding: 32px 12px; border-radius: 12px; text-align: center; font-size: 18px; }
-        #bar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 12px; padding: 12px; background: white; }
-        #bar button { flex: 1; padding: 14px; font-size: 16px; border: none; border-radius: 8px; color: white; }
-        #cancelBtn { background: #999; }
-        #cartBtn { background: #8b5a2b; }
-    </style>
+    <title>Choose furniture</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <h1>What would you like to add?</h1>
-<div id="options"></div>
+<div id="options" class="grid"></div>
 
-<div id="bar">
-    <button id="cancelBtn">Cancel estimate</button>
-    <button id="cartBtn">Go to cart</button>
+<div class="bar">
+    <button id="cancelBtn" style="background:#999">Cancel estimate</button>
+    <button id="cartBtn" style="background:#8b5a2b">Go to cart</button>
 </div>
-<div id="modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); overflow:auto;">
-    <div style="background:white; margin:20px 16px; padding:20px; border-radius:12px;">
+
+<div id="modal" class="overlay">
+    <div class="sheet">
         <h2 id="modalTitle"></h2>
-        <input id="length" type="number" placeholder="Length (ft)" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;">
-        <input id="width" type="number" placeholder="Width (ft)" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;">
-        <input id="height" type="number" placeholder="Height (ft, optional)" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;">
-        <input id="color" placeholder="Color" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;">
-        <select id="wood" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;"></select>
-        <select id="style" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;"></select>
-        <input id="quantity" type="number" value="1" min="1" style="width:100%; padding:12px; margin-top:8px; box-sizing:border-box;">
-        <div id="modalMessage" style="color:#b00020; margin-top:8px;"></div>
-        <button id="addBtn" style="width:100%; padding:12px; margin-top:12px; background:#8b5a2b; color:white; border:none; border-radius:8px;">Add to estimate</button>
-        <button id="closeBtn" style="width:100%; padding:12px; margin-top:8px;">Close</button>
+        <input id="length" type="number" step="any" placeholder="Length (ft)">
+        <input id="width" type="number" step="any" placeholder="Width (ft)">
+        <input id="height" type="number" step="any" placeholder="Height (ft)">
+        <select id="wood"></select>
+        <select id="style"></select>
+        <input id="quantity" type="number" value="1" min="1">
+        <div id="modalMessage" class="error"></div>
+        <button id="addBtn" class="btn">Add to estimate</button>
+        <a id="whatsappBtn" class="btn" style="display:none; text-align:center; text-decoration:none; background:#25D366;" target="_blank">Ask on WhatsApp</a>
+        <button id="closeBtn" class="btn btn-grey">Close</button>
     </div>
 </div>
+
+<script src="app.js"></script>
 <script>
     let selected = null;
     let woods = [];
-    let cartCount = 0;
-    function showToast(msg) {
-        const t = document.createElement("div");
-        t.innerText = msg;
-        t.style.cssText = "position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 20px;border-radius:8px;z-index:99";
-        document.body.appendChild(t);
-        setTimeout(() => t.remove(), 1500);
+
+    function updateCartButton() {
+        const n = cartCount();
+        document.getElementById("cartBtn").innerText = n > 0 ? "Go to cart (" + n + ")" : "Go to cart";
     }
+
     async function loadWoods() {
-        const res = await fetch("/api/woods");
-        woods = await res.json();
+        woods = await api("/api/woods");
     }
 
     function openModal(f) {
         selected = f;
         document.getElementById("modalTitle").innerText = f.name;
         document.getElementById("modalMessage").innerText = "";
+        document.getElementById("whatsappBtn").style.display = "none";
         const woodSel = document.getElementById("wood");
         const styleSel = document.getElementById("style");
         woodSel.innerHTML = "";
         styleSel.innerHTML = "";
-        document.getElementById("height").style.display = f.pricingType === "TIER" ? "none" : "block";
-        if (f.pricingType === "TIER") {
+        const isTier = f.pricingType === "TIER";
+        document.getElementById("height").style.display = isTier ? "none" : "block";
+        if (isTier) {
             woodSel.style.display = "block";
             for (const w of woods) {
                 woodSel.innerHTML += "<option value='" + w.id + "'>" + w.name + "</option>";
@@ -76,71 +69,66 @@
         document.getElementById("modal").style.display = "block";
     }
 
-
-    async function getEstimateId() {
-        let id = localStorage.getItem("estimateId");
-        if (id) return id;
-        const customerId = localStorage.getItem("customerId");
-        const res = await fetch("/api/customers/" + customerId + "/estimates", { method: "POST" });
-        const estimate = await res.json();
-        localStorage.setItem("estimateId", estimate.id);
-        return estimate.id;
-    }
-
     document.getElementById("addBtn").onclick = async function () {
-        const estimateId = await getEstimateId();
-        const body = {
+        const line = {
             furnitureId: selected.id,
+            furnitureName: selected.name,
+            pricingType: selected.pricingType,
             woodId: selected.pricingType === "TIER" ? Number(document.getElementById("wood").value) : null,
+            woodName: selected.pricingType === "TIER" ? document.getElementById("wood").selectedOptions[0].text : null,
             length: Number(document.getElementById("length").value),
             width: Number(document.getElementById("width").value),
-            height: Number(document.getElementById("height").value) || 0,
-            color: document.getElementById("color").value,
+            height: Number(document.getElementById("height").value) || null,
             quantity: Number(document.getElementById("quantity").value),
             style: document.getElementById("style").value
         };
-        const res = await fetch("/api/estimates/" + estimateId + "/items", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
-        });
-        if (!res.ok) {
-            document.getElementById("modalMessage").innerText = await res.text();
+        try {
+            const result = await postJson("/api/price-preview", line);
+            line.linePrice = result.linePrice;
+        } catch (e) {
+            document.getElementById("modalMessage").innerText = e.message;
+            const text = "Hi, I need a custom order: " + selected.name + ", " + line.length + " x " + line.width + " ft, quantity " + line.quantity + ".";
+            const link = document.getElementById("whatsappBtn");
+            link.href = "https://wa.me/919999999999?text=" + encodeURIComponent(text);
+            link.style.display = "block";
             return;
         }
+        addToCart(line);
         document.getElementById("length").value = "";
         document.getElementById("width").value = "";
         document.getElementById("height").value = "";
-        document.getElementById("color").value = "";
         document.getElementById("quantity").value = "1";
-        cartCount++;
-        document.getElementById("cartBtn").innerText = "Go to cart (" + cartCount + ")";
-        showToast("Item added to estimate");
+        updateCartButton();
+        showToast("Added to cart");
         document.getElementById("modal").style.display = "none";
     };
 
     async function loadFurniture() {
-        const res = await fetch("/api/furniture");
-        const list = await res.json();
+        const list = await api("/api/furniture");
         const options = document.getElementById("options");
         for (const f of list) {
             const box = document.createElement("div");
-            box.className = "option";
+            box.className = "card";
             box.innerText = f.name;
             box.onclick = function () { openModal(f); };
             options.appendChild(box);
         }
     }
-    loadFurniture();
-    loadWoods();
-
-    document.getElementById("cancelBtn").onclick = function () {
-        window.location.href = "estimates.html";
-    };
 
     document.getElementById("closeBtn").onclick = function () {
         document.getElementById("modal").style.display = "none";
     };
+    document.getElementById("cancelBtn").onclick = function () {
+        clearCart();
+        window.location.href = "estimates.html";
+    };
+    document.getElementById("cartBtn").onclick = function () {
+        window.location.href = "cart.html";
+    };
+
+    updateCartButton();
+    loadFurniture();
+    loadWoods();
 </script>
 </body>
 </html>

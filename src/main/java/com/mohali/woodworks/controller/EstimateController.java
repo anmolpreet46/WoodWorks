@@ -1,8 +1,6 @@
 package com.mohali.woodworks.controller;
 
-import com.mohali.woodworks.dto.AddItemRequest;
-import com.mohali.woodworks.dto.EstimateListRow;
-import com.mohali.woodworks.dto.EstimateResponse;
+import com.mohali.woodworks.dto.*;
 import com.mohali.woodworks.model.Estimate;
 import com.mohali.woodworks.model.EstimateItem;
 import com.mohali.woodworks.model.ExtraCharge;
@@ -66,5 +64,16 @@ public class EstimateController {
     @GetMapping("/customers/{customerId}/estimates")
     public List<EstimateListRow> getCustomerEstimate(@PathVariable Long customerId){
         return estimateService.getCustomerEstimate(customerId);
+    }
+
+    @PostMapping("/price-preview")
+    public PriceResponse previewPrice(@Valid @RequestBody CartItemRequest request) {
+        return new PriceResponse(estimateService.previewPrice(request));
+    }
+
+    @PostMapping("/estimates/save")
+    public EstimateResponse saveEstimate(@Valid @RequestBody SaveEstimateRequest request) {
+        Estimate saved = estimateService.saveEstimate(request);
+        return estimateService.getEstimateSummary(saved.getId());
     }
 }

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your estimate</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .item { display: flex; gap: 12px; background: white; border-radius: 12px; padding: 12px; margin-top: 12px; }
+        .drawing { flex: 0 0 150px; }
+        .calc { flex: 1; font-size: 15px; line-height: 1.6; }
+        .calc b { font-size: 17px; }
+        .totals { background: white; border-radius: 12px; padding: 12px; margin-top: 12px; line-height: 1.8; }
+        .totals .final { font-size: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<h1 id="title">Your cart</h1>
+<div id="items"></div>
+<div id="totals"></div>
+<div id="empty" style="display:none">No items yet.</div>
+<div id="message" class="error"></div>
+
+<div class="bar">
+    <button id="allBtn" style="background:#999">All estimates</button>
+    <button id="moreBtn" style="background:#6b4220">Add more</button>
+    <button id="saveBtn" style="background:#8b5a2b">Save estimate</button>
+</div>
+
+<script src="app.js"></script>
+<script>
+    function drawing(item) {
+        const L = item.length;
+        const W = item.width;
+        const scale = 110 / Math.max(L, W);
+        const w = Math.max(W * scale, 24);
+        const h = Math.max(L * scale, 24);
+        const x = 30;
+        const y = 10;
+        return "<svg class='drawing' viewBox='0 0 150 150'>" +
+            "<rect x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' fill='#f3e3c8' stroke='#6b4220' stroke-width='2'/>" +
+            "<rect x='" + (x + 6) + "' y='" + (y + 6) + "' width='" + (w - 12) + "' height='" + (h - 12) + "' fill='none' stroke='#6b4220' stroke-width='1'/>" +
+            "<text x='" + (x + w / 2) + "' y='" + (y + h + 16) + "' font-size='12' text-anchor='middle'>" + W + " ft</text>" +
+            "<text x='" + (x - 6) + "' y='" + (y + h / 2) + "' font-size='12' text-anchor='end'>" + L + " ft</text>" +
+            "</svg>";
+    }
+
+    function calcText(name, wood, style, item) {
+        let text = "<b>" + name + " x " + item.quantity + "</b><br>";
+        if (wood) text += "Wood: " + wood + "<br>";
+        if (style) text += "Style: " + style + "<br>";
+        text += "Size: " + item.length + " x " + item.width + " ft<br>";
+        if (!wood) text += "Area: " + (item.length * item.width) + " sq ft<br>";
+        text += "Price: Rs " + item.linePrice;
+        return text;
+    }
+
+    function drawItems(rows) {
+        const box = document.getElementById("items");
+        for (const r of rows) {
+            const div = document.createElement("div");
+            div.className = "item";
+            div.innerHTML = drawing(r.item) + "<div class='calc'>" + calcText(r.name, r.wood, r.style, r.item) + "</div>";
+            box.appendChild(div);
+        }
+    }
+
+    const savedId = new URLSearchParams(window.location.search).get("estimateId");
+
+    async function loadSaved() {
+        document.getElementById("title").innerText = "Estimate";
+        document.getElementById("saveBtn").style.display = "none";
+        document.getElementById("moreBtn").style.display = "none";
+        const s = await api("/api/estimates/" + savedId + "/summary");
+        drawItems(s.items.map(i => ({ item: i, name: i.furniture, wood: i.wood, style: i.style })));
+        let html = "";
+        for (const c of s.charges || []) {
+            html += c.description + ": Rs " + c.amount + "<br>";
+        }
+        html += "Total: Rs " + s.total + "<br>";
+        html += "Discount: Rs " + s.discount + "<br>";
+        html += "<span class='final'>Final price: Rs " + s.finalPrice + "</span>";
+        document.getElementById("totals").innerHTML = "<div class='totals'>" + html + "</div>";
+    }
+
+    function loadCart() {
+        const cart = getCart();
+        if (cart.length === 0) {
+            document.getElementById("empty").style.display = "block";
+            document.getElementById("saveBtn").style.display = "none";
+            return;
+        }
+        drawItems(cart.map(c => ({ item: c, name: c.furnitureName, wood: c.woodName, style: c.style })));
+        const total = cart.reduce((sum, c) => sum + c.linePrice, 0);
+        document.getElementById("totals").innerHTML =
+            "<div class='totals'><span class='final'>Total: Rs " + total + "</span><br>Not saved yet</div>";
+    }
+
+    document.getElementById("allBtn").onclick = function () {
+        window.location.href = "estimates.html";
+    };
+    document.getElementById("moreBtn").onclick = function () {
+        window.location.href = "furniture.html";
+    };
+    document.getElementById("saveBtn").onclick = async function () {
+        try {
+            await postJson("/api/estimates/save", {
+                customerId: Number(getCustomerId()),
+                items: getCart()
+            });
+            clearCart();
+            window.location.href = "estimates.html";
+        } catch (e) {
+            document.getElementById("message").innerText = e.message;
+        }
+    };
+
+    if (savedId) {
+        loadSaved();
+    } else {
+        loadCart();
+    }
+</script>
+</body>
+</html>

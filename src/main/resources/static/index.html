@@ -4,46 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mohali Woodworks</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #f5efe6; margin: 0; padding: 16px; }
-        .card { max-width: 400px; margin: 40px auto; background: white; padding: 24px; border-radius: 12px; }
-        h1 { font-size: 22px; margin-top: 0; }
-        input, button { width: 100%; padding: 12px; margin-top: 12px; font-size: 16px; box-sizing: border-box; }
-        button { background: #8b5a2b; color: white; border: none; border-radius: 8px; }
-        #message { margin-top: 12px; color: #b00020; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="card">
-    <h1>Mohali Woodworks</h1>
-    <p>Enter your details to get an estimate.</p>
-    <input id="name" placeholder="Your name">
-    <input id="address" placeholder="Address">
-    <input id="phone" placeholder="Phone number">
-    <button onclick="start()">Start estimate</button>
-    <div id="message"></div>
-</div>
+<h1>Welcome to Mohali Woodworks</h1>
+<input id="name" placeholder="Your name">
+<input id="address" placeholder="Address">
+<input id="phone" type="tel" placeholder="Phone number">
+<div id="message" class="error"></div>
+<button id="continueBtn" class="btn">Continue</button>
 
+<script src="app.js"></script>
 <script>
-    async function start() {
-        const body = {
-            name: document.getElementById("name").value,
-            address: document.getElementById("address").value,
-            phoneNumber: document.getElementById("phone").value
-        };
-        const res = await fetch("/api/customers", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
-        });
-        if (!res.ok) {
-            document.getElementById("message").innerText = "Something went wrong";
-            return;
+    document.getElementById("continueBtn").onclick = async function () {
+        try {
+            const customer = await postJson("/api/customers", {
+                name: document.getElementById("name").value,
+                address: document.getElementById("address").value,
+                phoneNumber: document.getElementById("phone").value
+            });
+            localStorage.setItem("customerId", customer.id);
+            window.location.href = "estimates.html";
+        } catch (e) {
+            document.getElementById("message").innerText = e.message;
         }
-        const customer = await res.json();
-        localStorage.setItem("customerId", customer.id);
-        window.location.href = "estimates.html";
-    }
+    };
 </script>
 </body>
 </html>
