@@ -3,6 +3,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
+//remove this dto class as it is not in use now
 @Data
 public class AddItemRequest {
     @NotNull
