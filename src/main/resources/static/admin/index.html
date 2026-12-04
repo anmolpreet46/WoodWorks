@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        body { padding-bottom: 40px; }
+        section { background: white; border-radius: 12px; padding: 16px; margin-top: 16px; }
+        h2 { margin-top: 0; font-size: 19px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+        th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #eee; }
+        .small { width: auto; padding: 6px 10px; margin: 0 4px 0 0; font-size: 13px; }
+        .danger { background: #b00020; }
+        #status { position: fixed; top: 0; left: 0; right: 0; padding: 10px; text-align: center; color: white; display: none; z-index: 99; }
+        .ok { background: #2e7d32; }
+        .bad { background: #b00020; }
+        .summary { line-height: 1.7; margin-top: 12px; }
+    </style>
+</head>
+<body>
+<div id="status"></div>
+<h1>Admin</h1>
+<button id="logoutBtn" class="btn btn-grey">Log out</button>
+
+<!-- WOODS -->
+<section>
+    <h2>Woods</h2>
+    <input id="woodName" placeholder="Wood name">
+    <input id="woodPrice" type="number" step="any" placeholder="Price (leave 0)">
+    <button id="woodSaveBtn" class="btn">Add wood</button>
+    <button id="woodCancelBtn" class="btn btn-grey" style="display:none">Cancel edit</button>
+    <table>
+        <thead><tr><th>Name</th><th>Price</th><th></th></tr></thead>
+        <tbody id="woodRows"></tbody>
+    </table>
+</section>
+
+<!-- FURNITURE -->
+<section>
+    <h2>Furniture</h2>
+    <input id="fName" placeholder="Name (e.g. Door)">
+    <input id="fCategory" placeholder="Category">
+    <select id="fType">
+        <option value="TIER">TIER (fixed price by size)</option>
+        <option value="AREA">AREA (rate per sq ft)</option>
+    </select>
+    <input id="fBase" type="number" step="any" placeholder="Base rate (0 for TIER)">
+    <input id="fBoth" type="number" step="any" placeholder="Both sides rate (AREA only)">
+    <button id="fSaveBtn" class="btn">Add furniture</button>
+    <button id="fCancelBtn" class="btn btn-grey" style="display:none">Cancel edit</button>
+    <table>
+        <thead><tr><th>Name</th><th>Type</th><th>Rate</th><th></th></tr></thead>
+        <tbody id="fRows"></tbody>
+    </table>
+</section>
+
+<!-- PRICE TIERS -->
+<section>
+    <h2>Price tiers (rate card)</h2>
+    <select id="tFurniture"></select>
+    <select id="tWood"></select>
+    <input id="tLength" type="number" step="any" placeholder="Max length (ft)">
+    <input id="tWidth" type="number" step="any" placeholder="Max width (ft)">
+    <input id="tPrice" type="number" step="any" placeholder="Price (Rs)">
+    <button id="tAddBtn" class="btn">Add tier</button>
+    <table>
+        <thead><tr><th>Item</th><th>Wood</th><th>Up to</th><th>Price</th></tr></thead>
+        <tbody id="tRows"></tbody>
+    </table>
+</section>
+
+<!-- ESTIMATE: DISCOUNT AND CHARGES -->
+<section>
+    <h2>Estimate: discount and extra charges</h2>
+    <input id="eId" type="number" placeholder="Estimate id">
+    <button id="eLoadBtn" class="btn">Load estimate</button>
+    <div id="eSummary" class="summary"></div>
+
+    <input id="eDiscount" type="number" step="any" placeholder="Discount (Rs)">
+    <button id="eDiscountBtn" class="btn">Set discount</button>
+
+    <input id="eChargeDesc" placeholder="Charge description (e.g. Transport)">
+    <input id="eChargeAmount" type="number" step="any" placeholder="Charge amount (Rs)">
+    <button id="eChargeBtn" class="btn">Add extra charge</button>
+</section>
+
+<script>
+    // ---------- helpers ----------
+    async function call(url, method, body) {
+        const options = { method: method || "GET", headers: {} };
+        if (body !== undefined) {
+            options.headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify(body);
+        }
+        const res = await fetch(url, options);
+        const text = await res.text();
+        if (!res.ok) {
+            throw new Error(text || ("Error " + res.status));
+        }
+        try { return text ? JSON.parse(text) : null; } catch (e) { return text; }
+    }
+
+    function show(message, isError) {
+        const s = document.getElementById("status");
+        s.innerText = message;
+        s.className = isError ? "bad" : "ok";
+        s.style.display = "block";
+        setTimeout(() => { s.style.display = "none"; }, 2500);
+    }
+
+    function val(id) { return document.getElementById(id).value; }
+    function setVal(id, v) { document.getElementById(id).value = v === null || v === undefined ? "" : v; }
+
+    let woods = [];
+    let furnitureList = [];
+
+    // ---------- woods ----------
+    let editingWoodId = null;
+
+    async function loadWoods() {
+        woods = await call("/api/woods");
+        const rows = document.getElementById("woodRows");
+        rows.innerHTML = "";
+        for (const w of woods) {
+            rows.innerHTML += "<tr><td>" + w.name + "</td><td>" + w.price + "</td><td>" +
+                "<button class='btn small' onclick='editWood(" + w.id + ")'>Edit</button>" +
+                "<button class='btn small danger' onclick='deleteWood(" + w.id + ")'>Delete</button></td></tr>";
+        }
+        fillSelects();
+    }
+
+    function resetWoodForm() {
+        editingWoodId = null;
+        setVal("woodName", "");
+        setVal("woodPrice", "");
+        document.getElementById("woodSaveBtn").innerText = "Add wood";
+        document.getElementById("woodCancelBtn").style.display = "none";
+    }
+
+    function editWood(id) {
+        const w = woods.find(x => x.id === id);
+        editingWoodId = id;
+        setVal("woodName", w.name);
+        setVal("woodPrice", w.price);
+        document.getElementById("woodSaveBtn").innerText = "Save changes";
+        document.getElementById("woodCancelBtn").style.display = "block";
+    }
+
+    async function deleteWood(id) {
+        if (!confirm("Delete this wood?")) return;
+        try {
+            await call("/api/woods/" + id, "DELETE");
+            show("Wood deleted");
+            loadWoods();
+        } catch (e) { show(e.message, true); }
+    }
+
+    document.getElementById("woodSaveBtn").onclick = async function () {
+        const body = { name: val("woodName"), price: Number(val("woodPrice")) || 0 };
+        try {
+            if (editingWoodId) {
+                await call("/api/woods/" + editingWoodId, "PUT", body);
+            } else {
+                await call("/api/woods", "POST", body);
+            }
+            show("Saved");
+            resetWoodForm();
+            loadWoods();
+        } catch (e) { show(e.message, true); }
+    };
+    document.getElementById("woodCancelBtn").onclick = resetWoodForm;
+
+    // ---------- furniture ----------
+    let editingFurnitureId = null;
+
+    async function loadFurniture() {
+        furnitureList = await call("/api/furniture");
+        const rows = document.getElementById("fRows");
+        rows.innerHTML = "";
+        for (const f of furnitureList) {
+            const rate = f.pricingType === "AREA"
+                ? f.baseRate + " / " + (f.bothSidesRate === null ? "-" : f.bothSidesRate)
+                : "by tier";
+            rows.innerHTML += "<tr><td>" + f.name + "</td><td>" + f.pricingType + "</td><td>" + rate + "</td><td>" +
+                "<button class='btn small' onclick='editFurniture(" + f.id + ")'>Edit</button>" +
+                "<button class='btn small danger' onclick='deleteFurniture(" + f.id + ")'>Delete</button></td></tr>";
+        }
+        fillSelects();
+    }
+
+    function resetFurnitureForm() {
+        editingFurnitureId = null;
+        setVal("fName", "");
+        setVal("fCategory", "");
+        setVal("fType", "TIER");
+        setVal("fBase", "");
+        setVal("fBoth", "");
+        document.getElementById("fSaveBtn").innerText = "Add furniture";
+        document.getElementById("fCancelBtn").style.display = "none";
+    }
+
+    function editFurniture(id) {
+        const f = furnitureList.find(x => x.id === id);
+        editingFurnitureId = id;
+        setVal("fName", f.name);
+        setVal("fCategory", f.category);
+        setVal("fType", f.pricingType);
+        setVal("fBase", f.baseRate);
+        setVal("fBoth", f.bothSidesRate);
+        document.getElementById("fSaveBtn").innerText = "Save changes";
+        document.getElementById("fCancelBtn").style.display = "block";
+    }
+
+    async function deleteFurniture(id) {
+        if (!confirm("Delete this furniture?")) return;
+        try {
+            await call("/api/furniture/" + id, "DELETE");
+            show("Furniture deleted");
+            loadFurniture();
+        } catch (e) { show(e.message, true); }
+    }
+
+    document.getElementById("fSaveBtn").onclick = async function () {
+        const body = {
+            name: val("fName"),
+            category: val("fCategory"),
+            pricingType: val("fType"),
+            baseRate: Number(val("fBase")) || 0,
+            bothSidesRate: val("fBoth") === "" ? null : Number(val("fBoth"))
+        };
+        try {
+            if (editingFurnitureId) {
+                await call("/api/furniture/" + editingFurnitureId, "PUT", body);
+            } else {
+                await call("/api/furniture", "POST", body);
+            }
+            show("Saved");
+            resetFurnitureForm();
+            loadFurniture();
+        } catch (e) { show(e.message, true); }
+    };
+    document.getElementById("fCancelBtn").onclick = resetFurnitureForm;
+
+    // ---------- price tiers ----------
+    function fillSelects() {
+        const fSel = document.getElementById("tFurniture");
+        const wSel = document.getElementById("tWood");
+        fSel.innerHTML = "";
+        wSel.innerHTML = "";
+        for (const f of furnitureList) {
+            fSel.innerHTML += "<option value='" + f.id + "'>" + f.name + "</option>";
+        }
+        for (const w of woods) {
+            wSel.innerHTML += "<option value='" + w.id + "'>" + w.name + "</option>";
+        }
+    }
+
+    async function loadTiers() {
+        const tiers = await call("/api/pricetier");
+        const rows = document.getElementById("tRows");
+        rows.innerHTML = "";
+        for (const t of tiers) {
+            const item = t.furniture ? t.furniture.name : "-";
+            const wood = t.wood ? t.wood.name : "-";
+            rows.innerHTML += "<tr><td>" + item + "</td><td>" + wood + "</td><td>" +
+                t.maxLength + " x " + t.maxWidth + "</td><td>Rs " + t.price + "</td></tr>";
+        }
+    }
+
+    document.getElementById("tAddBtn").onclick = async function () {
+        const body = {
+            furniture: { id: Number(val("tFurniture")) },
+            wood: { id: Number(val("tWood")) },
+            maxLength: Number(val("tLength")),
+            maxWidth: Number(val("tWidth")),
+            price: Number(val("tPrice"))
+        };
+        try {
+            await call("/api/pricetier", "POST", body);
+            show("Tier added");
+            setVal("tLength", "");
+            setVal("tWidth", "");
+            setVal("tPrice", "");
+            loadTiers();
+        } catch (e) { show(e.message, true); }
+    };
+
+    // ---------- estimate: discount and charges ----------
+    async function loadEstimate() {
+        const id = val("eId");
+        if (!id) { show("Enter an estimate id", true); return; }
+        try {
+            const s = await call("/api/estimates/" + id + "/summary");
+            let html = "Customer: " + s.customerName + "<br>Items: " + s.items.length + "<br>";
+            for (const c of s.charges) {
+                html += c.description + ": Rs " + c.amount + "<br>";
+            }
+            html += "Total: Rs " + s.total + "<br>Discount: Rs " + s.discount +
+                "<br><b>Final price: Rs " + s.finalPrice + "</b>";
+            document.getElementById("eSummary").innerHTML = html;
+        } catch (e) {
+            document.getElementById("eSummary").innerHTML = "";
+            show(e.message, true);
+        }
+    }
+
+    document.getElementById("eLoadBtn").onclick = loadEstimate;
+
+    document.getElementById("eDiscountBtn").onclick = async function () {
+        const id = val("eId");
+        if (!id) { show("Enter an estimate id", true); return; }
+        try {
+            await call("/api/estimates/" + id + "/discount?discount=" + Number(val("eDiscount")), "PUT");
+            show("Discount set");
+            loadEstimate();
+        } catch (e) { show(e.message, true); }
+    };
+
+    document.getElementById("eChargeBtn").onclick = async function () {
+        const id = val("eId");
+        if (!id) { show("Enter an estimate id", true); return; }
+        try {
+            await call("/api/estimates/" + id + "/charges", "POST",
+                { description: val("eChargeDesc"), amount: Number(val("eChargeAmount")) });
+            show("Charge added");
+            setVal("eChargeDesc", "");
+            setVal("eChargeAmount", "");
+            loadEstimate();
+        } catch (e) { show(e.message, true); }
+    };
+
+    document.getElementById("logoutBtn").onclick = async function () {
+        await fetch("/logout", { method: "POST" });
+        window.location.href = "/admin/index.html";
+    };
+
+    // ---------- start ----------
+    loadWoods();
+    loadFurniture();
+    loadTiers();
+</script>
+</body>
+</html>
