@@ -16,12 +16,17 @@ public class AdminSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        if (userRepository.findByUsername("admin").isEmpty()){
-            User admin = new User();
-            admin.setUsername("admin");
-            admin.setPassword(passwordEncoder.encode("temp123"));
-            admin.setRole("ADMIN");
-            userRepository.save(admin);
+        String adminPassword = System.getenv("ADMIN_PASSWORD");
+        if (adminPassword == null || adminPassword.isBlank()) {
+            throw new IllegalStateException("ADMIN_PASSWORD is not set");
         }
+        User admin = userRepository.findByUsername("admin").orElseGet(() -> {
+            User u = new User();
+            u.setUsername("admin");
+            u.setRole("ADMIN");
+            return u;
+        });
+        admin.setPassword(passwordEncoder.encode(adminPassword));
+        userRepository.save(admin);
     }
 }

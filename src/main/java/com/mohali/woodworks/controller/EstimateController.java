@@ -5,8 +5,12 @@ import com.mohali.woodworks.model.Estimate;
 import com.mohali.woodworks.model.EstimateItem;
 import com.mohali.woodworks.model.ExtraCharge;
 import com.mohali.woodworks.service.EstimateService;
+import com.mohali.woodworks.service.PdfService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,9 +20,10 @@ import java.util.List;
 @RequestMapping("/api")
 public class EstimateController {
     private final EstimateService estimateService;
+    private final PdfService pdfService;
 
     @PostMapping("/customers/{customerId}/estimates")
-    public Estimate createEstimate(@PathVariable Long customerId){
+    public Estimate createEstimate(@PathVariable Long customerId) {
         return estimateService.createEstimate(customerId);
     }
 
@@ -37,12 +42,12 @@ public class EstimateController {
     }
 
     @GetMapping("/estimates/{estimateId}")
-    public Estimate getEstimate(@PathVariable Long estimateId){
+    public Estimate getEstimate(@PathVariable Long estimateId) {
         return estimateService.getEstimate(estimateId);
     }
 
     @GetMapping("/estimates/{estimateId}/items")
-    public List<EstimateItem> getItems(@PathVariable Long estimateId){
+    public List<EstimateItem> getItems(@PathVariable Long estimateId) {
         return estimateService.getItems(estimateId);
     }
 
@@ -57,12 +62,12 @@ public class EstimateController {
     }
 
     @GetMapping("/estimates/{estimateId}/summary")
-    public EstimateResponse getEstimateSummary(@PathVariable Long estimateId){
+    public EstimateResponse getEstimateSummary(@PathVariable Long estimateId) {
         return estimateService.getEstimateSummary(estimateId);
     }
 
     @GetMapping("/customers/{customerId}/estimates")
-    public List<EstimateListRow> getCustomerEstimate(@PathVariable Long customerId){
+    public List<EstimateListRow> getCustomerEstimate(@PathVariable Long customerId) {
         return estimateService.getCustomerEstimate(customerId);
     }
 
@@ -75,5 +80,14 @@ public class EstimateController {
     public EstimateResponse saveEstimate(@Valid @RequestBody SaveEstimateRequest request) {
         Estimate saved = estimateService.saveEstimate(request);
         return estimateService.getEstimateSummary(saved.getId());
+    }
+
+    @GetMapping("/estimates/{id}/pdf")
+    public ResponseEntity<byte[]> getPdf(@PathVariable Long id) {
+        byte[] pdf = pdfService.generateEstimatePdf(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=estimate-" + id + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }

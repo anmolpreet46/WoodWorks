@@ -18,6 +18,7 @@
 <h1 id="title">Your cart</h1>
 <div id="items"></div>
 <div id="totals"></div>
+<a id="pdfBtn" class="btn" style="display:none; text-align:center; text-decoration:none;" target="_blank">Download PDF</a>
 <div id="empty" style="display:none">No items yet.</div>
 <div id="message" class="error"></div>
 
@@ -81,6 +82,8 @@
         html += "Discount: Rs " + s.discount + "<br>";
         html += "<span class='final'>Final price: Rs " + s.finalPrice + "</span>";
         document.getElementById("totals").innerHTML = "<div class='totals'>" + html + "</div>";
+        document.getElementById("pdfBtn").href = "/api/estimates/" + savedId + "/pdf";
+        document.getElementById("pdfBtn").style.display = "block";
     }
 
     function loadCart() {
