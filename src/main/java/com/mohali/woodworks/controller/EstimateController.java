@@ -27,30 +27,6 @@ public class EstimateController {
         return estimateService.createEstimate(customerId);
     }
 
-    @PostMapping("/estimates/{estimateId}/items")
-    public EstimateItem addItem(@PathVariable Long estimateId, @Valid @RequestBody AddItemRequest request) {
-        return estimateService.addItem(
-                estimateId,
-                request.getFurnitureId(),
-                request.getWoodId(),
-                request.getLength(),
-                request.getWidth(),
-                request.getHeight(),
-                request.getColor(),
-                request.getQuantity(),
-                request.getStyle());
-    }
-
-    @GetMapping("/estimates/{estimateId}")
-    public Estimate getEstimate(@PathVariable Long estimateId) {
-        return estimateService.getEstimate(estimateId);
-    }
-
-    @GetMapping("/estimates/{estimateId}/items")
-    public List<EstimateItem> getItems(@PathVariable Long estimateId) {
-        return estimateService.getItems(estimateId);
-    }
-
     @PostMapping("/estimates/{estimateId}/charges")
     public ExtraCharge addExtraCharge(@PathVariable Long estimateId, @Valid @RequestBody ExtraCharge charge) {
         return estimateService.addExtraCharge(estimateId, charge);

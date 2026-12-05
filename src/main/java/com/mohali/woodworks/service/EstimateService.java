@@ -65,10 +65,6 @@ public class EstimateService {
         return estimateItemRepository.save(estimateItem);
     }
 
-    public List<EstimateItem> getItems(Long estimateId){
-        return estimateItemRepository.findByEstimateId(estimateId);
-    }
-
     public ExtraCharge addExtraCharge(Long estimateId, ExtraCharge charge) {
         Estimate estimate = getEstimate(estimateId);
         charge.setEstimate(estimate);
