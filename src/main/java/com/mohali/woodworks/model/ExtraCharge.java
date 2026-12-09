@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Data
 @AllArgsConstructor
@@ -24,5 +26,5 @@ public class ExtraCharge {
     private String description;
 
     @Positive
-    private Double amount;
+    private BigDecimal amount;
 }

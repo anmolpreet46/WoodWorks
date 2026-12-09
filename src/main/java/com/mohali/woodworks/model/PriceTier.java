@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Data
 @NoArgsConstructor
@@ -22,5 +24,5 @@ public class PriceTier {
 
     private Double maxLength;
     private Double maxWidth;
-    private Double price;
+    private BigDecimal price;
 }

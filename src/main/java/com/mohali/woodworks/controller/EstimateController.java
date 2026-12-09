@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -33,7 +34,7 @@ public class EstimateController {
     }
 
     @PutMapping("/estimates/{estimateId}/discount")
-    public Estimate setDiscount(@PathVariable Long estimateId, @RequestParam Double discount) {
+    public Estimate setDiscount(@PathVariable Long estimateId, @RequestParam BigDecimal discount) {
         return estimateService.setDiscount(estimateId, discount);
     }
 

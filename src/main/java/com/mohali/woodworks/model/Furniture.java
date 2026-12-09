@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Data
 @AllArgsConstructor
@@ -24,7 +26,7 @@ public class Furniture {
     private String pricingType;
     @PositiveOrZero
     @NotNull
-    private Double baseRate;
+    private BigDecimal baseRate;
     @PositiveOrZero
-    private Double bothSidesRate;
+    private BigDecimal bothSidesRate;
 }

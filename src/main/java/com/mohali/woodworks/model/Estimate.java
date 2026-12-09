@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -19,7 +20,7 @@ public class Estimate {
     @ManyToOne
     private Customer customer;
     private LocalDateTime createdAt;
-    private Double total;
+    private BigDecimal total;
     @PositiveOrZero
-    private Double discount = 0.0;
+    private BigDecimal discount = BigDecimal.ZERO;
 }

@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Data
 @AllArgsConstructor
@@ -24,6 +26,6 @@ public class EstimateItem {
     private Double width;
     private Double height;
     private Integer quantity;
-    private Double linePrice;
+    private BigDecimal linePrice;
     private String style;
 }

@@ -1,6 +1,8 @@
 package com.mohali.woodworks.dto;
 
 import lombok.Data;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -9,9 +11,9 @@ public class EstimateResponse {
     private String customerName;
     private List<ItemRow> items;
     private List<ChargeRow> charges;
-    private Double total;
-    private Double discount;
-    private Double finalPrice;
+    private BigDecimal total;
+    private BigDecimal discount;
+    private BigDecimal finalPrice;
 
     @Data
     public static class ItemRow {
@@ -22,12 +24,12 @@ public class EstimateResponse {
         private Double length;
         private Double width;
         private Integer quantity;
-        private Double linePrice;
+        private BigDecimal linePrice;
     }
 
     @Data
     public static class ChargeRow {
         private String description;
-        private Double amount;
+        private BigDecimal amount;
     }
 }

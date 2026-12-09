@@ -12,6 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -62,11 +64,11 @@ public class EstimateServiceTest {
         Estimate estimate = new Estimate();
         estimate.setId(1L);
         estimate.setCustomer(customer);
-        estimate.setTotal(10000.0);
-        estimate.setDiscount(500.0);
+        estimate.setTotal(new BigDecimal("10000"));
+        estimate.setDiscount(new BigDecimal("500"));
         when(estimateRepository.findById(1L)).thenReturn(Optional.of(estimate));
         EstimateResponse result = estimateService.getEstimateSummary(1L);
-        assertEquals(9500.0, result.getFinalPrice());
+        assertEquals(0, new BigDecimal("9500").compareTo(result.getFinalPrice()));
     }
 
     @Test
@@ -76,9 +78,9 @@ public class EstimateServiceTest {
         Estimate estimate = new Estimate();
         estimate.setId(1L);
         estimate.setCustomer(customer);
-        estimate.setTotal(10000.0);
+        estimate.setTotal(BigDecimal.valueOf(10000));
         when(estimateRepository.findById(1L)).thenReturn(Optional.of(estimate));
         EstimateResponse result = estimateService.getEstimateSummary(1L);
-        assertEquals(10000.0, result.getFinalPrice());
+        assertEquals(0, BigDecimal.valueOf(10000).compareTo(result.getFinalPrice()));
     }
 }

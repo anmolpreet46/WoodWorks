@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -34,7 +35,7 @@ public class EstimateService {
         Estimate estimate = new Estimate();
         estimate.setCustomer(customer);
         estimate.setCreatedAt(LocalDateTime.now());
-        estimate.setTotal(0.0);
+        estimate.setTotal(BigDecimal.ZERO);
         return estimateRepository.save(estimate);
     }
 
@@ -46,7 +47,7 @@ public class EstimateService {
         Estimate estimate = estimateRepository.findById(estimateId).orElseThrow(() -> new ResourceNotFoundException("Estimate not found"));
         Furniture furniture = furnitureRepository.findById(furnitureId).orElseThrow(() -> new ResourceNotFoundException("Furniture not found"));
         Wood wood = woodId == null? null : woodRepository.findById(woodId).orElseThrow(() -> new ResourceNotFoundException("Wood not found"));
-        Double linePrice = priceTierService.calculateLinePrice(furniture, wood, length,width, quantity, style);
+        BigDecimal linePrice = priceTierService.calculateLinePrice(furniture, wood, length,width, quantity, style);
         if(linePrice == null)
             throw new CustomOrderException("Size too large!!! Custom Order Needed");
         EstimateItem estimateItem = new EstimateItem();
@@ -60,7 +61,7 @@ public class EstimateService {
         estimateItem.setQuantity(quantity);
         estimateItem.setWood(wood);
         estimateItem.setStyle(style);
-        estimate.setTotal(linePrice + estimate.getTotal());
+        estimate.setTotal(estimate.getTotal().add(linePrice));
         estimateRepository.save(estimate);
         return estimateItemRepository.save(estimateItem);
     }
@@ -68,12 +69,12 @@ public class EstimateService {
     public ExtraCharge addExtraCharge(Long estimateId, ExtraCharge charge) {
         Estimate estimate = getEstimate(estimateId);
         charge.setEstimate(estimate);
-        estimate.setTotal(estimate.getTotal() + charge.getAmount());
+        estimate.setTotal(estimate.getTotal().add(charge.getAmount()));
         estimateRepository.save(estimate);
         return extraChargeRepository.save(charge);
     }
 
-    public Estimate setDiscount(Long estimateId, Double discount) {
+    public Estimate setDiscount(Long estimateId, BigDecimal discount) {
         Estimate estimate = getEstimate(estimateId);
         estimate.setDiscount(discount);
         return estimateRepository.save(estimate);
@@ -110,12 +111,12 @@ public class EstimateService {
             chargeRows.add(row);
         }
 
-        double discount = estimate.getDiscount() == null ? 0.0 : estimate.getDiscount();
+        BigDecimal discount = estimate.getDiscount() == null ? BigDecimal.ZERO : estimate.getDiscount();
         response.setItems(itemRows);
         response.setCharges(chargeRows);
         response.setTotal(estimate.getTotal());
         response.setDiscount(discount);
-        response.setFinalPrice(estimate.getTotal() - discount);
+        response.setFinalPrice(estimate.getTotal().subtract(discount));
         return response;
     }
 
@@ -125,9 +126,9 @@ public class EstimateService {
         for(Estimate estimate: list){
             EstimateListRow estimateListRow = new EstimateListRow();
             estimateListRow.setCreatedAt(estimate.getCreatedAt());
-            Double discount = estimate.getDiscount() == null? 0.0 : estimate.getDiscount();
+            BigDecimal discount = estimate.getDiscount() == null? BigDecimal.ZERO : estimate.getDiscount();
             estimateListRow.setDiscount(discount);
-            estimateListRow.setFinalPrice(estimate.getTotal() - discount);
+            estimateListRow.setFinalPrice(estimate.getTotal().subtract(discount));
             estimateListRow.setTotal(estimate.getTotal());
             estimateListRow.setId(estimate.getId());
             rowList.add(estimateListRow);
@@ -135,7 +136,7 @@ public class EstimateService {
         return rowList;
     }
 
-    public Double previewPrice(CartItemRequest req) {
+    public BigDecimal previewPrice(CartItemRequest req) {
         Furniture furniture = furnitureRepository.findById(req.getFurnitureId())
                 .orElseThrow(() -> new ResourceNotFoundException("Furniture not found"));
         Wood wood = null;
@@ -143,7 +144,7 @@ public class EstimateService {
             wood = woodRepository.findById(req.getWoodId())
                     .orElseThrow(() -> new ResourceNotFoundException("Wood not found"));
         }
-        Double price = priceTierService.calculateLinePrice(
+        BigDecimal price = priceTierService.calculateLinePrice(
                 furniture, wood, req.getLength(), req.getWidth(), req.getQuantity(), req.getStyle());
         if (price == null) {
             throw new CustomOrderException("Size too large!!! Custom Order Needed");
