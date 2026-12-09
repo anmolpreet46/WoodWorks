@@ -162,7 +162,7 @@ public class EstimateService {
         return getEstimate(estimate.getId());
     }
 
-    private List<CartItemRequest> mergeLines(List<CartItemRequest> lines) {
+    List<CartItemRequest> mergeLines(List<CartItemRequest> lines) {
         Map<String, CartItemRequest> merged = new LinkedHashMap<>();
         for (CartItemRequest line : lines) {
             String key = line.getFurnitureId() + "|" + line.getWoodId() + "|" + line.getLength()
